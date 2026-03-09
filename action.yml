@@ -1,0 +1,38 @@
+name: "Bastion Compliance PR Review"
+description: "Automatically review pull requests for compliance and security issues using Bastion"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  bastion-pr-review-token:
+    description: "Bastion PR review token (starts with bpr_). Store as a GitHub secret."
+    required: true
+  bastion-api-url:
+    description: "Bastion API base URL"
+    required: false
+    default: "https://compliance-api.bastion.tech"
+  github-token:
+    description: "GitHub token for posting review comments"
+    required: false
+    default: ${{ github.token }}
+  fail-on-changes-requested:
+    description: "Fail the workflow if the review assessment is changes_requested"
+    required: false
+    default: "false"
+  min-priority:
+    description: "Minimum priority level for inline comments (P0, P1, P2, P3)"
+    required: false
+    default: "P2"
+
+outputs:
+  assessment:
+    description: "Overall assessment: approved, changes_requested, or needs_discussion"
+  comment-count:
+    description: "Number of review comments"
+  summary:
+    description: "Review summary text"
+
+runs:
+  using: "node20"
+  main: "dist/index.js"
