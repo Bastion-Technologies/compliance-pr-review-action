@@ -24,6 +24,9 @@ inputs:
     description: "Minimum priority level for inline comments (P0, P1, P2, P3)"
     required: false
     default: "P2"
+  pr-url:
+    description: "Full PR URL to review (for manual/workflow_dispatch triggers). Overrides auto-detected PR."
+    required: false
 
 outputs:
   assessment:

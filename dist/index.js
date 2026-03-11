@@ -24000,24 +24000,51 @@ var run = async () => {
   const githubToken = core.getInput("github-token");
   const failOnChangesRequested = core.getInput("fail-on-changes-requested") === "true";
   const minPriority = core.getInput("min-priority");
+  const prUrlInput = core.getInput("pr-url");
   const pullRequest = github.context.payload.pull_request;
-  if (!pullRequest) {
+  const octokit = github.getOctokit(githubToken);
+  let prUrl;
+  let owner;
+  let repo;
+  let prNumber;
+  let commitSha;
+  if (prUrlInput) {
+    prUrl = prUrlInput;
+    const match = prUrl.match(
+      /github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/
+    );
+    if (!match) {
+      core.setFailed(
+        `Invalid PR URL: ${prUrl}. Expected format: https://github.com/owner/repo/pull/123`
+      );
+      return;
+    }
+    owner = match[1];
+    repo = match[2];
+    prNumber = parseInt(match[3], 10);
+    const { data: pr } = await octokit.rest.pulls.get({
+      owner,
+      repo,
+      pull_number: prNumber
+    });
+    commitSha = pr.head.sha;
+  } else if (pullRequest) {
+    prUrl = pullRequest.html_url;
+    owner = github.context.repo.owner;
+    repo = github.context.repo.repo;
+    prNumber = pullRequest.number;
+    commitSha = pullRequest.head.sha;
+  } else {
     core.setFailed(
-      "This action must be triggered by a pull_request event."
+      "No PR context found. Either trigger from a pull_request event or provide the pr-url input."
     );
     return;
   }
-  const prUrl = pullRequest.html_url;
-  const owner = github.context.repo.owner;
-  const repo = github.context.repo.repo;
-  const prNumber = pullRequest.number;
-  const commitSha = pullRequest.head.sha;
   core.info(`Reviewing PR: ${prUrl}`);
   const review = await reviewPr({ apiUrl, token, prUrl });
   core.info(
     `Review complete: ${review.overallAssessment} with ${review.comments.length} comments`
   );
-  const octokit = github.getOctokit(githubToken);
   await postReview({
     octokit,
     owner,
